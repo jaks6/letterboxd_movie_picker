@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Movie Picker Game</title>
+  <style>
+    /* --- Basic Setup & Fonts --- */
+    :root {
+      --purple-900: #2c1a4d;
+      --blue-900: #1e293b;
+      --indigo-900: #312e81;
+      --purple-200: #ddd6fe;
+      --purple-300: #c4b5fd;
+      --purple-400: #a78bfa;
+      --purple-500: #8b5cf6;
+      --purple-600: #7c3aed;
+      --white: #ffffff;
+      --red-200: #fecaca;
+      --red-400: #f87171;
+      --red-500: #ef4444;
+      --red-600: #dc2626;
+      --green-500: #22c55e;
+      --green-600: #16a34a;
+      --yellow-300: #fde047;
+      --yellow-400: #facc15;
+      --orange-400: #fb923c;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--blue-900);
+      background-image: linear-gradient(to bottom right, var(--purple-900), var(--blue-900), var(--indigo-900));
+      color: var(--white);
+      padding: 2rem;
+      box-sizing: border-box;
+    }
+
+    .container {
+      max-width: 56rem;
+      margin: 0 auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+    
+    /* --- Icons --- */
+    .icon {
+      width: 1em;
+      height: 1em;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin {
+      animation: spin 1s linear infinite;
+    }
+    
+    @keyframes bounce {
+      0%, 100% {
+        transform: translateY(-25%);
+        animation-timing-function: cubic-bezier(0.8, 0, 1, 1);
+      }
+      50% {
+        transform: translateY(0);
+        animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+      }
+    }
+    .animate-bounce {
+      animation: bounce 1s infinite;
+    }
+
+    /* --- Header --- */
+    .header h1 {
+      font-size: 3rem;
+      font-weight: bold;
+      margin: 0 0 0.5rem 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+    }
+    .header h1 .icon { width: 3rem; height: 3rem; }
+    .header p { color: var(--purple-200); margin: 0; }
+    .header { text-align: center; margin-bottom: 2rem; }
+
+    /* --- Panels & Cards --- */
+    .panel {
+      background-color: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 1rem;
+      padding: 2rem;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);
+    }
+    .panel h2 { font-size: 1.5rem; font-weight: bold; margin-top: 0; margin-bottom: 1rem; }
+    
+    /* --- Forms & Inputs --- */
+    .form-group { margin-bottom: 1.5rem; }
+    .label { display: block; color: var(--purple-200); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem; }
+    .input, textarea { width: 100%; box-sizing: border-box; padding: 0.5rem 1rem; border-radius: 0.5rem; background-color: rgba(255, 255, 255, 0.2); color: var(--white); border: 1px solid rgba(255, 255, 255, 0.3); transition: all 0.2s ease-in-out; }
+    .input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); }
+    .input:focus, textarea:focus { outline: none; box-shadow: 0 0 0 2px var(--purple-400); }
+    textarea { height: 8rem; resize: vertical; }
+    .input-group { display: flex; gap: 0.5rem; }
+    .input-group .input { flex: 1; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+
+    /* --- Buttons --- */
+    .btn { padding: 0.5rem 1.5rem; border-radius: 0.5rem; font-weight: 600; border: none; cursor: pointer; transition: all 0.2s ease-in-out; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
+    .btn-lg { padding: 1rem; font-size: 1.125rem; border-radius: 0.75rem; }
+    .btn-full { width: 100%; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-green { background-color: var(--green-500); color: white; }
+    .btn-green:hover:not(:disabled) { background-color: var(--green-600); }
+    .btn-purple { background-color: var(--purple-500); color: white; }
+    .btn-purple:hover:not(:disabled) { background-color: var(--purple-600); }
+    .btn-red { background-color: var(--red-500); color: white; }
+    .btn-red:hover:not(:disabled) { background-color: var(--red-600); }
+    .btn-primary { background-image: linear-gradient(to right, #ec4899, #8b5cf6); color: white; }
+    .btn-primary:hover:not(:disabled) { background-image: linear-gradient(to right, #db2777, #7c3aed); }
+    
+    /* --- Setup Screen Specifics --- */
+    .movie-pool-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
+    .movie-pool-header h3 { font-size: 1.25rem; font-weight: bold; margin: 0; }
+    .movie-pool-header .btn-clear { background-color: rgba(239, 68, 68, 0.5); color: white; padding: 0.25rem 1rem; font-size: 0.875rem; }
+    .movie-pool-header .btn-clear:hover { background-color: rgba(239, 68, 68, 0.7); }
+    .movie-pool { background-color: rgba(255, 255, 255, 0.05); border-radius: 0.5rem; padding: 1rem; max-height: 15rem; overflow-y: auto; }
+    .movie-pool-list { list-style-type: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
+    .movie-pool-list li { color: var(--purple-200); font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .error-box { margin-top: 0.5rem; padding: 0.75rem; background-color: rgba(239, 68, 68, 0.2); border: 1px solid rgba(248, 113, 113, 0.5); border-radius: 0.5rem; color: var(--red-200); font-size: 0.875rem; white-space: pre-wrap; font-family: monospace; }
+
+    /* --- Playing Screen Specifics --- */
+    .turn-info { text-align: center; margin-bottom: 1.5rem; }
+    .turn-info-badge { display: inline-flex; align-items: center; gap: 0.75rem; background-color: rgba(255, 255, 255, 0.2); padding: 0.75rem 1.5rem; border-radius: 9999px; margin-bottom: 1rem; }
+    .turn-info-badge .icon { width: 1.5rem; height: 1.5rem; color: var(--yellow-300); }
+    .turn-info-badge span { font-size: 1.5rem; font-weight: bold; }
+    .turn-info p { margin: 0; }
+    .turn-info .ban-count { color: var(--purple-200); font-size: 1.125rem; }
+    .turn-info .remaining-count { color: var(--purple-300); font-size: 0.875rem; margin-top: 0.5rem; }
+
+    /* --- Movie Card Styling --- */
+    .movie-selection-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+    .movie-card {
+        display: flex;
+        gap: 1rem;
+        padding: 1rem;
+        border-radius: 0.75rem;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        background-color: rgba(255, 255, 255, 0.1);
+        cursor: pointer;
+        transition: all 0.2s ease-in-out;
+        min-height: 170px;
+    }
+    .movie-card:hover:not(.selected) {
+        transform: scale(1.02);
+        background-color: rgba(255, 255, 255, 0.2);
+    }
+    .movie-card.selected {
+        background-color: rgba(239, 68, 68, 0.5);
+        border-color: var(--red-400);
+        box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+        transform: scale(1.02);
+    }
+    .movie-card-poster { width: 100px; flex-shrink: 0; }
+    .movie-card-poster img { width: 100%; border-radius: 0.5rem; display: block; background-color: rgba(0,0,0,0.2); }
+    .movie-card-content { flex-grow: 1; display: flex; flex-direction: column; }
+    .movie-card-content h4 { margin: 0 0 0.5rem; font-size: 1.2rem; line-height: 1.2; }
+    .movie-card-details { display: flex; flex-wrap: wrap; gap: 1rem; font-size: 0.8rem; color: var(--purple-200); margin-bottom: 0.5rem; }
+    .movie-card-ratings { display: flex; gap: 1rem; align-items: center; font-size: 0.9rem; margin-bottom: 0.75rem; font-weight: 500;}
+    .rating-item { display: flex; align-items: center; gap: 0.3rem; }
+    .rating-item img { height: 16px; }
+    .movie-card-synopsis {
+        font-size: 0.85rem;
+        color: var(--purple-300);
+        line-height: 1.4;
+        margin-top: auto;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .loading-card, .error-card { display: flex; width: 100%; justify-content: center; align-items: center; text-align: center; color: var(--purple-200); }
+
+    /* --- Finished Screen Specifics --- */
+    .finished-screen { text-align: center; }
+    .finished-screen .icon.trophy { width: 6rem; height: 6rem; color: var(--yellow-400); margin: 0 auto 1.5rem auto; }
+    .finished-screen h2 { font-size: 2.25rem; font-weight: bold; margin-bottom: 1rem; }
+    .winning-movie-card { background-image: linear-gradient(to right, rgba(250, 204, 21, 0.2), rgba(251, 146, 60, 0.2)); border: 2px solid var(--yellow-400); border-radius: 0.75rem; padding: 2rem; margin-bottom: 1.5rem; }
+    .winning-movie-card p { font-size: 1.875rem; font-weight: bold; color: var(--yellow-300); margin: 0; }
+    .finished-screen .subtext { color: var(--purple-200); font-size: 1.125rem; margin-bottom: 1.5rem; }
+
+  </style>
+</head>
+<body>
+
+  <!-- SVG Icons Template -->
+  <div class="hidden">
+    <svg id="icon-film" class="icon" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18M17 3v18M3 7.5h4M3 12h18M3 16.5h4M17 7.5h4M17 16.5h4"/></svg>
+    <svg id="icon-trash2" class="icon" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+    <svg id="icon-trophy" class="icon" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.87 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.13 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+    <svg id="icon-users" class="icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    <svg id="icon-loader2" class="icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+    <svg id="icon-link" class="icon" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.72"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.72-1.72"/></svg>
+  </div>
+
+  <div class="container">
+    <header class="header">
+      <h1>
+        <svg id="header-icon-film" class="icon"></svg>
+        Movie Picker Game
+      </h1>
+      <p>Strategic movie elimination showdown</p>
+    </header>
+
+    <!-- SETUP SCREEN -->
+    <div id="setup-screen" class="panel">
+      <h2>Setup Game</h2>
+      <div class="grid-2 form-group">
+        <div>
+          <label for="player1-name" class="label">Player 1 Name</label>
+          <input type="text" id="player1-name" class="input" placeholder="Enter name" />
+        </div>
+        <div>
+          <label for="player2-name" class="label">Player 2 Name</label>
+          <input type="text" id="player2-name" class="input" placeholder="Enter name" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="letterboxd-url" class="label"><svg id="label-icon-link" class="icon"></svg>Import from Letterboxd List URL</label>
+        <div class="input-group">
+          <input type="text" id="letterboxd-url" class="input" placeholder="https://letterboxd.com/username/list/list-name/" />
+          <button id="import-btn" class="btn btn-green">
+            <span class="btn-text">Import</span><svg id="import-loader" class="icon animate-spin hidden"></svg>
+          </button>
+        </div>
+        <div id="error-container" class="error-box hidden"></div>
+      </div>
+      <div class="form-group">
+        <label for="movie-input" class="label">Or Add Movies Manually (one per line, e.g. "The Matrix (1999)")</label>
+        <textarea id="movie-input" class="input" placeholder="The Shawshank Redemption (1994)&#10;The Godfather (1972)&#10;The Dark Knight (2008)&#10;..."></textarea>
+        <button id="add-movies-btn" class="btn btn-purple" style="margin-top: 0.75rem;">Add Movies to Pool</button>
+      </div>
+      <div id="movie-pool-container" class="form-group hidden">
+        <div class="movie-pool-header">
+            <h3>Movie Pool (<span id="movie-pool-count">0</span>)</h3>
+            <button id="clear-movies-btn" class="btn btn-clear">Clear All</button>
+        </div>
+        <div class="movie-pool"><ul id="movie-pool-list" class="movie-pool-list"></ul></div>
+      </div>
+      <button id="start-game-btn" class="btn btn-primary btn-lg btn-full" disabled>Start Game</button>
+    </div>
+
+    <!-- PLAYING SCREEN -->
+    <div id="playing-screen" class="panel hidden">
+        <div class="turn-info">
+            <div class="turn-info-badge">
+                <svg id="turn-icon-users" class="icon"></svg>
+                <span id="current-player-name"></span>
+            </div>
+            <p id="ban-count-text" class="ban-count"></p>
+            <p id="remaining-count-text" class="remaining-count"></p>
+        </div>
+        <div id="movie-selection-grid" class="movie-selection-grid"></div>
+        <button id="confirm-ban-btn" class="btn btn-red btn-lg btn-full" disabled>Confirm Ban</button>
+    </div>
+
+    <!-- FINISHED SCREEN -->
+    <div id="finished-screen" class="panel hidden finished-screen">
+      <svg id="finished-icon-trophy" class="icon trophy animate-bounce"></svg>
+      <h2>The Winning Movie!</h2>
+      <div class="winning-movie-card"><p id="winning-movie-title"></p></div>
+      <p class="subtext">Time to watch this movie together!</p>
+      <button id="play-again-btn" class="btn btn-primary btn-lg">Play Again</button>
+    </div>
+  </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // --- STATE MANAGEMENT ---
+    let gameState = 'setup';
+    let allMovies = new Map(); // Use Map to handle duplicates easily, key: 'title-year'
+    let gameMovies = [];
+    let player1Name = '';
+    let player2Name = '';
+    let currentPlayer = null;
+    let turnPhase = 1;
+    let selectedMovies = [];
+    let bannedMovies = [];
+    let loading = false;
+    let movieDetailsCache = {};
+    const OMDB_API_KEY = '9d60c33a';
+
+    // --- DOM ELEMENT SELECTORS ---
+    const screens = { setup: document.getElementById('setup-screen'), playing: document.getElementById('playing-screen'), finished: document.getElementById('finished-screen') };
+    const player1Input = document.getElementById('player1-name'), player2Input = document.getElementById('player2-name');
+    const letterboxdUrlInput = document.getElementById('letterboxd-url'), importBtn = document.getElementById('import-btn'), importBtnText = importBtn.querySelector('.btn-text'), importLoader = document.getElementById('import-loader');
+    const errorContainer = document.getElementById('error-container');
+    const movieInput = document.getElementById('movie-input'), addMoviesBtn = document.getElementById('add-movies-btn');
+    const moviePoolContainer = document.getElementById('movie-pool-container'), moviePoolCount = document.getElementById('movie-pool-count'), moviePoolList = document.getElementById('movie-pool-list');
+    const clearMoviesBtn = document.getElementById('clear-movies-btn'), startGameBtn = document.getElementById('start-game-btn');
+    const currentPlayerNameEl = document.getElementById('current-player-name'), banCountTextEl = document.getElementById('ban-count-text'), remainingCountTextEl = document.getElementById('remaining-count-text');
+    const movieSelectionGrid = document.getElementById('movie-selection-grid'), confirmBanBtn = document.getElementById('confirm-ban-btn');
+    const winningMovieTitleEl = document.getElementById('winning-movie-title'), playAgainBtn = document.getElementById('play-again-btn');
+
+    // --- ICON HANDLING ---
+    const getIcon = (id) => document.getElementById(`icon-${id}`).cloneNode(true);
+    function renderIcons() {
+        document.getElementById('header-icon-film').innerHTML = getIcon('film').innerHTML;
+        document.getElementById('label-icon-link').innerHTML = getIcon('link').innerHTML;
+        document.getElementById('import-loader').innerHTML = getIcon('loader2').innerHTML;
+        document.getElementById('turn-icon-users').innerHTML = getIcon('users').innerHTML;
+        document.getElementById('finished-icon-trophy').innerHTML = getIcon('trophy').innerHTML;
+    }
+
+    // --- PARSING & DATA HANDLING ---
+    function parseMovieString(movieStr) {
+      console.log("Parsing " + movieStr);
+        const match = movieStr.trim().match(/^(.*?)\s*\((\d{4})\)\s*$/);
+        if (match) {
+            return { title: match[1].trim(), year: match[2] };
+        }
+        return { title: movieStr.trim(), year: null };
+    }
+
+    function addMoviesToPool(movieObjects) {
+        movieObjects.forEach(movie => {
+            const key = `${movie.title.toLowerCase()}-${movie.year}`;
+            if (!allMovies.has(key)) {
+                allMovies.set(key, movie);
+            }
+        });
+        updateUI();
+    }
+
+    // --- UI UPDATE FUNCTIONS ---
+    function updateUI() {
+        Object.values(screens).forEach(screen => screen.classList.add('hidden'));
+        screens[gameState].classList.remove('hidden');
+        console.log("GAME UPDATE UI");
+        console.log(gameMovies);
+        if (gameState === 'setup') updateSetupScreen();
+        else if (gameState === 'playing') updatePlayingScreen();
+        else if (gameState === 'finished') updateFinishedScreen();
+
+    }
+      
+    function updateSetupScreen() {
+        if (allMovies.size > 0) {
+            moviePoolContainer.classList.remove('hidden');
+            moviePoolCount.textContent = allMovies.size;
+            moviePoolList.innerHTML = '';
+            allMovies.forEach(movie => {
+                const li = document.createElement('li');
+                li.textContent = `• ${movie.title}${movie.year ? ` (${movie.year})` : ''}`;
+                moviePoolList.appendChild(li);
+            });
+        } else {
+            moviePoolContainer.classList.add('hidden');
+        }
+        startGameBtn.disabled = allMovies.size < 8 || !player1Name || !player2Name;
+    }
+      
+    function updatePlayingScreen() {
+        const maxSelect = turnPhase === 1 ? 2 : turnPhase === 2 ? 3 : 1;
+        const availableMovies = gameMovies.filter(m => !bannedMovies.some(b => b.title === m.title && b.year === m.year));
+        
+        currentPlayerNameEl.textContent = `${currentPlayer === 1 ? player1Name : player2Name}'s Turn`;
+        banCountTextEl.textContent = `Ban ${maxSelect} movie${maxSelect > 1 ? 's' : ''}`;
+        remainingCountTextEl.textContent = `${availableMovies.length} movies remaining`;
+        
+        movieSelectionGrid.innerHTML = '';
+        availableMovies.forEach(movie => {
+            const card = document.createElement('div');
+            card.className = 'movie-card';
+            if (selectedMovies.some(s => s.title === movie.title && s.year === movie.year)) {
+                card.classList.add('selected');
+            }
+            card.addEventListener('click', () => toggleMovieSelection(movie));
+            movieSelectionGrid.appendChild(card);
+            fetchAndRenderCardDetails(card, movie);
+        });
+
+        confirmBanBtn.disabled = selectedMovies.length !== maxSelect;
+        confirmBanBtn.textContent = `Confirm Ban (${selectedMovies.length}/${maxSelect})`;
+    }
+
+    function updateFinishedScreen() {
+        const winningMovie = gameMovies.filter(m => !bannedMovies.some(b => b.title === m.title && b.year === m.year))[0];
+        if(winningMovie) {
+            const key = `${winningMovie.title.toLowerCase()}-${winningMovie.year}`;
+            console.log(movieDetailsCache[key]);
+            const card = document.querySelector(".winning-movie-card");
+
+            card.className = 'movie-card';
+            renderCardContent(card, winningMovie, movieDetailsCache[key]);
+           winningMovieTitleEl.textContent = `${winningMovie.title} (${winningMovie.year})`;
+        }
+    }
+
+    // --- API & CARD RENDERING ---
+    async function fetchAndRenderCardDetails(cardElement, movie) {
+        const key = `${movie.title.toLowerCase()}-${movie.year}`;
+        
+        const loaderIcon = getIcon('loader2');
+        loaderIcon.classList.add('animate-spin');
+        loaderIcon.style.width = '2rem';
+        loaderIcon.style.height = '2rem';
+
+        cardElement.innerHTML = `<div class="loading-card">${loaderIcon.outerHTML} Loading...</div>`;
+
+        if (movieDetailsCache[key]) {
+            renderCardContent(cardElement, movie, movieDetailsCache[key]);
+            return;
+        }
+
+        try {
+            const url = `https://www.omdbapi.com/?apikey=${OMDB_API_KEY}&t=${encodeURIComponent(movie.title)}${movie.year ? `&y=${movie.year}` : ''}`;
+            const response = await fetch(url);
+            const data = await response.json();
+            
+            if (data.Response === "True") {
+                movieDetailsCache[key] = data;
+            } else {
+                movieDetailsCache[key] = { Error: data.Error || "Movie not found" };
+            }
+            renderCardContent(cardElement, movie, movieDetailsCache[key]);
+        } catch (err) {
+            movieDetailsCache[key] = { Error: "Network error" };
+            renderCardContent(cardElement, movie, movieDetailsCache[key]);
+        }
+    }
+
+    function renderCardContent(cardElement, movie, data) {
+        if (data.Error) {
+            //cardElement.innerHTML = `<div class="error-card">Could not load details for "${movie.title}".<br>Error: ${data.Error}</div>`;
+            data.Title = movie.title;
+            data.Year = movie.year;
+            data.Poster = 'N/A';
+            //return;
+        }
+
+        const getRating = (source) => {
+            const rating = data.Ratings.find(r => r.Source === source);
+            return rating ? rating.Value : 'N/A';
+        };
+        const imdbRating = getRating('Internet Movie Database');
+        const rtRating = getRating('Rotten Tomatoes');
+
+        cardElement.innerHTML = `
+            <div class="movie-card-poster">
+                <img src="${data.Poster !== 'N/A' ? data.Poster : 'https://via.placeholder.com/100x150.png?text=No+Poster'}" alt="Poster for ${data.Title}">
+            </div>
+            <div class="movie-card-content">
+                <h4>${data.Title} (${data.Year})</h4>
+                <div class="movie-card-details">
+                    <span>${data.Runtime}</span>
+                    <span>${data.Rated}</span>
+                    <span>${data.Genre.split(',')[0]}</span>
+                </div>
+                <div class="movie-card-ratings">
+                    ${imdbRating !== 'N/A' ? `<div class="rating-item"><img src="https://upload.wikimedia.org/wikipedia/commons/6/69/IMDB_Logo_2016.svg" alt="IMDB"> <span>${imdbRating}</span></div>` : ''}
+                    ${rtRating !== 'N/A' ? `<div class="rating-item"><img src="https://upload.wikimedia.org/wikipedia/commons/5/5b/Rotten_Tomatoes.svg" alt="RT"> <span>${rtRating}</span></div>` : ''}
+                </div>
+                <p class="movie-card-synopsis">${data.Plot}</p>
+            </div>
+        `;
+    }
+
+    // --- CORE LOGIC FUNCTIONS ---
+    async function fetchLetterboxdList() {
+        const url = letterboxdUrlInput.value.trim();
+        if (!url) return showError('Please enter a Letterboxd URL');
+        
+        setLoading(true);
+        showError('');
+        try {
+            const proxies = ['https://corsproxy.io/?', 'https://api.codetabs.com/v1/proxy?quest='];
+            let html = null;
+            for (const proxy of proxies) {
+                try {
+                    const response = await fetch(proxy + encodeURIComponent(url));
+                    if (response.ok) { html = await response.text(); break; }
+                } catch (e) { console.warn(`Proxy ${proxy} failed.`); }
+            }
+            if (!html) throw new Error(`Failed to fetch from all proxies.`);
+            
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+
+            //const movieElements = doc.querySelectorAll('.film-detail-content .headline-2 a, .listitem .headline-2 a, .poster-list li img');
+            const movieElements = doc.querySelectorAll('.film-detail-content .headline-2 a, .listitem .headline-2 a, .poster-list li div.react-component');
+             
+            const movies = Array.from(movieElements).map(el => {
+                //const titleText = (el.tagName === 'IMG' ? el.getAttribute('alt') : el.textContent);
+                const titleText = el.getAttribute('data-item-name');
+                return parseMovieString(titleText);
+            });
+            
+            if (movies.length === 0) throw new Error('No movies found.');
+            
+            addMoviesToPool(movies);
+            letterboxdUrlInput.value = '';
+        } catch (err) {
+            showError(`Error: ${err.message}`);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    function handleAddMovies() {
+        const movies = movieInput.value.split('\n').filter(m => m.trim().length > 0).map(parseMovieString);
+        addMoviesToPool(movies);
+        movieInput.value = '';
+    };
+      
+    function clearMovies() {
+        allMovies.clear();
+        showError('');
+        updateUI();
+    }
+
+    function startGame() {
+        if (allMovies.size < 7) return alert('Please add at least 7 movies!');
+        if (!player1Name || !player2Name) return alert('Please enter both player names!');
+
+        const shuffled = Array.from(allMovies.values()).sort(() => Math.random() - 0.5);
+        gameMovies = shuffled.slice(0, 7);
+        currentPlayer = Math.random() < 0.5 ? 1 : 2;
+        gameState = 'playing';
+        turnPhase = 1;
+        selectedMovies = [];
+        bannedMovies = [];
+        updateUI();
+    };
+
+    function toggleMovieSelection(movie) {
+        const index = selectedMovies.findIndex(s => s.title === movie.title && s.year === movie.year);
+        if (index > -1) {
+            selectedMovies.splice(index, 1);
+        } else {
+            const maxSelect = turnPhase === 1 ? 2 : turnPhase === 2 ? 3 : 1;
+            if (selectedMovies.length < maxSelect) {
+                selectedMovies.push(movie);
+            }
+        }
+        updatePlayingScreen();
+    };
+
+    function confirmBan() {
+        const maxSelect = turnPhase === 1 ? 2 : turnPhase === 2 ? 3 : 1;
+        if (selectedMovies.length !== maxSelect) return;
+        bannedMovies = [...bannedMovies, ...selectedMovies];
+        if (turnPhase === 3) {
+            gameState = 'finished';
+        } else {
+            currentPlayer = currentPlayer === 1 ? 2 : 1;
+            turnPhase++;
+            selectedMovies = [];
+        }
+        updateUI();
+    };
+
+    function resetGame() {
+        gameState = 'setup';
+        gameMovies = [];
+        currentPlayer = null;
+        turnPhase = 1;
+        selectedMovies = [];
+        bannedMovies = [];
+        updateUI();
+    };
+      
+    // --- HELPER FUNCTIONS ---
+    function setLoading(isLoading) {
+        loading = isLoading;
+        importBtn.disabled = loading;
+        letterboxdUrlInput.disabled = loading;
+        importLoader.classList.toggle('hidden', !loading);
+        importBtnText.textContent = loading ? "Loading..." : "Import";
+    }
+
+    function showError(message) {
+        errorContainer.textContent = message;
+        errorContainer.classList.toggle('hidden', !message);
+    }
+
+    // --- EVENT LISTENERS ---
+    player1Input.addEventListener('input', e => { player1Name = e.target.value; updateSetupScreen(); });
+    player2Input.addEventListener('input', e => { player2Name = e.target.value; updateSetupScreen(); });
+    importBtn.addEventListener('click', fetchLetterboxdList);
+    addMoviesBtn.addEventListener('click', handleAddMovies);
+    clearMoviesBtn.addEventListener('click', clearMovies);
+    startGameBtn.addEventListener('click', startGame);
+    confirmBanBtn.addEventListener('click', confirmBan);
+    playAgainBtn.addEventListener('click', resetGame);
+      
+    // --- INITIALIZATION ---
+    renderIcons();
+    updateUI();
+});
+</script>
+</body>
+</html>
